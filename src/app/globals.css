@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+:root {
+  /* Brand */
+  --forest: #183d32;
+  --charcoal: #202a27;
+  --ivory: #f7f5ef;
+  --sage: #a9b7a5;
+  --gold: #b99a62;
+  --soft: #e9e8e1;
+  /* Text-safe inks for gold and sage tints (4.5:1 on white). */
+  --gold-ink: #7a6234;
+  --sage-ink: #4a5a47;
+  /* Hairlines: border-only cards (no shadows). */
+  --line: rgb(32 42 39 / 0.09);
+  --line-strong: rgb(32 42 39 / 0.16);
+  /* Motion tokens (transform/opacity only, exits faster than enters). */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 120ms;
+  --dur-quick: 180ms;
+  --dur-base: 260ms;
+  --dur-chart: 700ms;
+  /* shadcn semantic tokens, mapped onto the brand palette. */
+  --background: var(--ivory);
+  --foreground: var(--charcoal);
+  --card: #ffffff;
+  --card-foreground: var(--charcoal);
+  --popover: #ffffff;
+  --popover-foreground: var(--charcoal);
+  --primary: var(--forest);
+  --primary-foreground: var(--ivory);
+  --secondary: var(--soft);
+  --secondary-foreground: var(--charcoal);
+  --muted: #f1efe8;
+  --muted-foreground: rgb(32 42 39 / 0.62);
+  --accent: #eef1ea;
+  --accent-foreground: var(--forest);
+  --destructive: #b42318;
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--forest);
+  --radius: 1rem;
+}
+
+@theme inline {
+  --color-forest: var(--forest);
+  --color-charcoal: var(--charcoal);
+  --color-ivory: var(--ivory);
+  --color-sage: var(--sage);
+  --color-gold: var(--gold);
+  --color-soft: var(--soft);
+  --color-gold-ink: var(--gold-ink);
+  --color-sage-ink: var(--sage-ink);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-yekan);
+  --font-serif: var(--font-yekan);
+}
+
+body {
+  background: var(--ivory);
+  color: var(--charcoal);
+  font-family: var(--font-yekan), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* One consistent focus ring for every interactive element (in a layer so utilities can override it). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--forest) 55%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* Press feedback: scale(0.97) on :active. */
+.press { transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-quick) var(--ease-out), color var(--dur-quick) var(--ease-out), border-color var(--dur-quick) var(--ease-out), opacity var(--dur-quick) var(--ease-out); }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Page enter: fade + small rise. Re-runs on every navigation (app/admin/template.tsx). */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: rise var(--dur-base) var(--ease-out) both; }
+.stagger > * { animation: rise var(--dur-base) var(--ease-out) both; }
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+
+/* Chart marks grow from their baseline (right edge in RTL). */
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.grow-x { transform-origin: right; animation: grow-x var(--dur-chart) var(--ease-out) both; }
+.grow-y { transform-origin: bottom; animation: grow-y var(--dur-chart) var(--ease-out) both; }
+
+/* Loading shimmer. */
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.shimmer {
+  background: linear-gradient(90deg, var(--soft) 30%, color-mix(in oklab, var(--soft) 40%, white) 50%, var(--soft) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 2.5s linear infinite;
+}
+
+/* Dotted canvas + the single glass layer used for floating surfaces. */
+.dotted {
+  background-color: var(--ivory);
+  background-image: radial-gradient(color-mix(in oklab, var(--forest) 18%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.glass {
+  background: rgb(255 255 255 / 0.7);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 60px -28px rgb(24 61 50 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+/* Pointer-following glow (Aceternity "Card Spotlight"). --x/--y are set by AdminShell's pointermove listener. */
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(360px circle at var(--x, 50%) var(--y, 0%), color-mix(in oklab, var(--gold) 22%, transparent), transparent 70%);
+  opacity: 0; transition: opacity var(--dur-base) var(--ease-out);
+}
+.spotlight:hover::before { opacity: 1; }
+
+/* Login-only beam (Aceternity "Spotlight"): one slow fade-in, then still. */
+@keyframes beam { from { opacity: 0; transform: translateY(-18%) scale(0.6); } to { opacity: 1; transform: none; } }
+.beam {
+  background: radial-gradient(ellipse at center, color-mix(in oklab, var(--gold) 26%, transparent), color-mix(in oklab, var(--forest) 7%, transparent) 45%, transparent 70%);
+  animation: beam 1.6s var(--ease-out) 0.3s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .stagger > *, .grow-x, .grow-y, .shimmer, .beam { animation: none; }
+  .press, .press:active:not(:disabled) { transition: none; transform: none; }
+  * { scroll-behavior: auto !important; }
+}
