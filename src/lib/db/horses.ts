@@ -4,10 +4,11 @@ import { query } from "./connection";
 import { toLatinDigits } from "@/lib/format";
 import { PAGE_SIZE } from "@/lib/paging";
 import { JUMP_HEIGHT_SQL } from "@/lib/sport";
+import { SEX_SQL, sexInfo } from "@/lib/sex";
 import { buildDamLine, type Brood, type Pedigree, type PedigreeRoot } from "@/lib/pedigree";
 
 export const SEX_LABEL: Record<number, string> = { 0: "نریان", 1: "اخته", 2: "مادیان" };
-export const sexLabel = (s: number | null) => (s == null ? "—" : (SEX_LABEL[s] ?? "سایر"));
+export const sexLabel = (s: number | null) => sexInfo(s).label;
 export { PAGE_SIZE } from "@/lib/paging";
 
 export const SORTS = {
@@ -53,7 +54,10 @@ function buildWhere(f: HorseFilters) {
       c.push(`(name ilike $${p.length - 1} or id = $${p.length}::bigint)`);
     } else add("name ilike ?", like);
   }
-  if (f.sex) add("sex = ?::int", Number(f.sex));
+  if (f.sex) {
+    p.push(Number(f.sex));
+    c.push(`sex in ($${p.length}::int, $${p.length}::int + 48)`);
+  }
   if (f.studbook) add("studbook_id = ?::int", Number(f.studbook));
   if (f.from) add("year >= ?::int", Number(f.from));
   if (f.to) add("year <= ?::int", Number(f.to));
@@ -73,7 +77,7 @@ export type HorseRow = {
 
 // The approved column is almost never set; HorseTelex shows "approved" when gek (approving studbooks) is non-empty.
 const APPROVED_SQL = "(approved or coalesce(jsonb_array_length(gek), 0) > 0) approved";
-const ROW_COLS = `id, name, sex, year, studbook_shortname sb, father, father_id, mother, mother_id, father_of_mother, father_of_mother_id, has_results, is_deceased, max_score, ${APPROVED_SQL}, predicates, jumpscore, dressagescore`;
+const ROW_COLS = `id, name, ${SEX_SQL} sex, year, studbook_shortname sb, father, father_id, mother, mother_id, father_of_mother, father_of_mother_id, has_results, is_deceased, max_score, ${APPROVED_SQL}, predicates, jumpscore, dressagescore`;
 
 export async function listHorses(f: HorseFilters) {
   const w = buildWhere(f);
@@ -106,7 +110,7 @@ export type HorseDetail = {
   father_of_mother: string | null; father_of_mother_id: string | null;
   year: number | null; studbook_id: number | null; studbook_name: string | null; studbook_shortname: string | null;
   reg: string | null; ueln: string | null; fei: string | null; usef: string | null; life_number_alpha3: string | null;
-  sex: number | null; chipnumber: string | null; predicates: unknown; riders: unknown; sponsors: unknown;
+  sex: number | null; chipnumber: string | null; predicates: unknown; riders: unknown; sponsors: unknown; gek: unknown;
   approved: boolean | null; has_results: boolean | null; is_deceased: boolean | null; is_base_mare: boolean | null;
   jumpscore: number | null; dressagescore: number | null; eventingscore: number | null; max_score: number | null;
   psr_jumping: number | null; psr_dressage: number | null;
@@ -117,8 +121,8 @@ export async function getHorse(id: string) {
   if (!/^\d{1,15}$/.test(id)) return null;
   const r = await query<HorseDetail>(
     `select id, name, alias1, alias2, alias3, sport_name, father, father_id, mother, mother_id, father_of_mother, father_of_mother_id,
-            year, studbook_id, studbook_name, studbook_shortname, reg, ueln, fei, usef, life_number_alpha3, sex, chipnumber,
-            predicates, riders, sponsors, ${APPROVED_SQL}, has_results, is_deceased, is_base_mare,
+            year, studbook_id, studbook_name, studbook_shortname, reg, ueln, fei, usef, life_number_alpha3, ${SEX_SQL} sex, chipnumber,
+            predicates, riders, sponsors, gek, ${APPROVED_SQL}, has_results, is_deceased, is_base_mare,
             jumpscore, dressagescore, eventingscore, max_score, psr_jumping, psr_dressage, modified, first_seen_at, last_seen_at
      from horses where id = $1::bigint`,
     [id],
@@ -139,7 +143,7 @@ export async function getPedigree(h: { father_id: string | null; mother_id: stri
   if (h.mother_id) level.push({ path: "m", id: h.mother_id });
   for (let g = 1; g <= depth && level.length; g++) {
     const rows = await query<PedigreeNode>(
-      "select id, name, year, sex, studbook_shortname sb, father, father_id, mother, mother_id, father_of_mother from horses where id = any($1::bigint[])",
+      `select id, name, year, ${SEX_SQL} sex, studbook_shortname sb, father, father_id, mother, mother_id, father_of_mother from horses where id = any($1::bigint[])`,
       [[...new Set(level.map((l) => l.id))]],
     );
     const byId = new Map(rows.map((r) => [r.id, r]));
@@ -250,7 +254,7 @@ export const OFFSPRING_SORTS = {
 export type OffspringSort = keyof typeof OFFSPRING_SORTS;
 
 export async function getOffspring(id: string, page = 1, opts: { sex?: OffspringSex; sort?: OffspringSort; kids?: boolean } = {}) {
-  const sex = opts.sex ? ` and sex = ${OFFSPRING_SEX[opts.sex]}` : "";
+  const sex = opts.sex ? ` and sex in (${OFFSPRING_SEX[opts.sex]}, ${OFFSPRING_SEX[opts.sex] + 48})` : "";
   const kids = opts.kids ? ", (select count(*)::int from horses c where c.father_id = h.id or c.mother_id = h.id) kids" : "";
   const [rows, stats] = await Promise.all([
     query<HorseRow>(
@@ -259,8 +263,8 @@ export async function getOffspring(id: string, page = 1, opts: { sex?: Offspring
       [id],
     ),
     query<Record<keyof OffspringStats, string>>(
-      `select count(*) total, count(*) filter (where sex = 0) stallions, count(*) filter (where sex = 2) mares,
-              count(*) filter (where sex = 1) geldings, count(*) filter (where has_results) results,
+      `select count(*) total, count(*) filter (where sex in (0, 48)) stallions, count(*) filter (where sex in (2, 50)) mares,
+              count(*) filter (where sex in (1, 49)) geldings, count(*) filter (where has_results) results,
               count(*) filter (where approved or coalesce(jsonb_array_length(gek), 0) > 0) approved,
               count(*) filter (where jumpscore is not null or dressagescore is not null) sport
        from horses where father_id = $1::bigint or mother_id = $1::bigint`,

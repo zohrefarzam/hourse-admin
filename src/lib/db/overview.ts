@@ -12,12 +12,12 @@ export async function getOverview() {
   "use cache";
   cacheLife("hours");
 
-  const [totals, decades, studbooks, sires, crawl, errors, queue] = await Promise.all([
+  const [totals, decades, studbooks, sires, crawl, queue] = await Promise.all([
     query<Record<string, string>>(`
       select count(*) total,
-        count(*) filter (where sex = 0) stallions,
-        count(*) filter (where sex = 1) geldings,
-        count(*) filter (where sex = 2) mares,
+        count(*) filter (where sex in (0, 48)) stallions,
+        count(*) filter (where sex in (1, 49)) geldings,
+        count(*) filter (where sex in (2, 50)) mares,
         count(*) filter (where has_results) with_results,
         count(*) filter (where is_deceased) deceased,
         count(*) filter (where father_id is not null and mother_id is not null) both_parents,
@@ -39,7 +39,6 @@ export async function getOverview() {
              (select count(*) from crawl_pages) pages_done,
              (select coalesce(sum(rows),0) from crawl_pages) rows_fetched,
              (select max(done_at) from crawl_pages) last_page`),
-    query<Record<string, string>>(`select count(*) c from crawl_errors`),
     query<Record<string, string>>(`select status, count(*) c from enrich_queue group by 1 order by 2 desc`),
   ]);
 
@@ -63,7 +62,6 @@ export async function getOverview() {
       pages: n(crawl[0].pages_done),
       rows: n(crawl[0].rows_fetched),
       lastPage: crawl[0].last_page ? new Date(crawl[0].last_page).toISOString() : null,
-      errors: n(errors[0].c),
     },
     queue: queue.map((r) => ({ label: r.status, value: n(r.c) })),
   };

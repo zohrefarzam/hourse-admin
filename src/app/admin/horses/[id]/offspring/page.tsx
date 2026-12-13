@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
 import {
-  getHorse, getOffspring, getOffspringBreakdown, sexLabel,
+  countOffspring, getHorse, getOffspring, getOffspringBreakdown,
   OFFSPRING_SEX, OFFSPRING_SORTS, type HorseDetail, type OffspringSex, type OffspringSort,
 } from "@/lib/db/horses";
 import { num, pct, yr } from "@/lib/format";
 import { PAGE_SIZE, pageParam, type SearchParams } from "@/lib/paging";
 import { HorseTable } from "@/components/horses/horse-table";
 import { jumpData, yearData } from "@/components/horses/offspring-report";
+import { SexLine } from "@/components/horses/sex-badge";
 import { BarList } from "@/components/charts/bar-list";
 import { ColumnChart } from "@/components/charts/column-chart";
 import { SplitBar } from "@/components/charts/split-bar";
@@ -117,7 +118,7 @@ async function Report({ h, sp }: { h: HorseDetail; sp: SearchParams }) {
             <HorseTable
               rows={o.rows}
               parent={h.sex === 2 ? "sire" : "dam"}
-              expand={(r) => (r.sex === 0 && r.kids ? { label: `صفحه‌ی ${num(r.kids)} فرزند ${r.name}`, href: `/admin/horses/${r.id}/offspring` } : null)}
+              expand={(r) => ((r.sex === 0 || r.sex === 1) && r.kids ? { label: `صفحه‌ی ${num(r.kids)} فرزند ${r.name}`, href: `/admin/horses/${r.id}/offspring` } : null)}
             />
           )}
           <TablePager page={page} totalPages={totalPages} path={path} sp={sp} />
@@ -139,9 +140,8 @@ async function View({ params, searchParams }: { params: Promise<{ id: string }>;
           <ArrowRight aria-hidden className="size-4" /> <bdi>{h.name}</bdi>
         </Link>
         <h1 className="text-3xl font-extrabold text-forest">فرزندان <bdi>{h.name}</bdi></h1>
+        <div className="mt-3"><SexLine sex={h.sex} year={h.year} kids={h.sex === 1 ? await countOffspring(h.id) : 0} /></div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Badge tone="forest">{sexLabel(h.sex)}</Badge>
-          {h.year && <Badge>متولد {yr(h.year)}</Badge>}
           {h.studbook_shortname && <Badge tone="gold"><bdi>{h.studbook_shortname}</bdi></Badge>}
           {h.father && <Badge>پدر: <bdi>{h.father}</bdi></Badge>}
           {h.father_of_mother && <Badge>پدر مادر: <bdi>{h.father_of_mother}</bdi></Badge>}

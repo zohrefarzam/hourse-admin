@@ -125,7 +125,7 @@ function kidsExpand(broods: Map<string, Brood | null | undefined>, kinOf: (r: Ho
   return (r: HorseRow): RowExpand | null => {
     const b = broods.get(r.id);
     if (!b?.total) return null;
-    if (r.sex === 0) return { label: `صفحه‌ی ${num(b.total)} فرزند ${r.name}`, href: `/admin/horses/${r.id}/offspring` };
+    if (r.sex === 0 || r.sex === 1) return { label: `صفحه‌ی ${num(b.total)} فرزند ${r.name}`, href: `/admin/horses/${r.id}/offspring` };
     return {
       label: `نمایش ${num(b.total)} فرزند ${r.name}`,
       open: `p${r.id}` in paging.sp,
@@ -205,11 +205,14 @@ export async function Offspring({ h, paging }: { h: HorseDetail; paging: Paging 
   } catch {
     return <ErrorState title="بارگذاری فرزندان انجام نشد" description="پایگاه داده به‌موقع پاسخ نداد. صفحه را دوباره باز کنید." />;
   }
-  if (!o.stats.total) return <EmptyState title="فرزند ثبت‌شده‌ای وجود ندارد" />;
+  if (!o.stats.total)
+    return h.sex === 1
+      ? <EmptyState title="اسب اخته فرزند ندارد" description="این اسب اخته شده است و نمی‌تواند تولید نسل کند." />
+      : <EmptyState title="فرزند ثبت‌شده‌ای وجود ندارد" />;
   const s = o.stats;
   return (
     <div className="space-y-4">
-      {h.sex === 0 && <OffspringReportLink id={h.id} total={s.total} label="گزارش کامل فرزندان" />}
+      {(h.sex === 0 || h.sex === 1) && <OffspringReportLink id={h.id} total={s.total} label="گزارش کامل فرزندان" />}
       <Stats
         items={[
           ["کل فرزندان", s.total], ["نریان", s.stallions], ["مادیان", s.mares], ["اخته", s.geldings],

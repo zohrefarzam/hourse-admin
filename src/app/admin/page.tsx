@@ -33,7 +33,7 @@ async function OverviewContent() {
         <StatCard icon={HorseIcon} label="اسب‌ها" value={fmt(o.total)} hint={`${num(o.total)} رکورد`} />
         <StatCard icon={Trophy} meter={(o.withResults / o.total) * 100} label="دارای نتایج مسابقه" value={fmt(o.withResults)} hint={`${pct(o.withResults, o.total)} از کل اسب‌ها`} />
         <StatCard icon={PedigreeIcon} meter={(o.bothParents / o.total) * 100} label="هر دو والد مشخص" value={pct(o.bothParents, o.total)} hint={`${fmt(o.bothParents)} اسب · ${pct(o.anyParent, o.total)} دست‌کم یک والد مشخص دارند`} />
-        <StatCard icon={CollectIcon} meter={(o.crawl.partsDone / Math.max(1, o.crawl.partsTotal)) * 100} label="پیشرفت خزش" value={crawlPct} hint={`${num(o.crawl.partsDone)} از ${num(o.crawl.partsTotal)} بخش · ${num(o.crawl.errors)} خطا`} />
+        <StatCard icon={CollectIcon} meter={(o.crawl.partsDone / Math.max(1, o.crawl.partsTotal)) * 100} label="پیشرفت کراولر" value={crawlPct} hint={`${num(o.crawl.partsDone)} از ${num(o.crawl.partsTotal)} بخش`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowRight } from "lucide-react";
-import { countOffspring, getHorse, getPedigree, sexLabel, type HorseDetail } from "@/lib/db/horses";
+import { countOffspring, getHorse, getPedigree } from "@/lib/db/horses";
 import { OffspringReportLink } from "@/components/horses/offspring-report";
-import { dateFa, yr } from "@/lib/format";
+import { SexLine } from "@/components/horses/sex-badge";
+import { HorseProfile } from "@/components/horses/profile";
+import { dateFa } from "@/lib/format";
 import { KeyAncestors, PedigreeTree } from "@/components/horses/pedigree";
 import { DamLine, FamilyTabs, Offspring, parseTab, Siblings } from "@/components/horses/family";
 import { Panel } from "@/components/ui/panel";
@@ -15,35 +17,14 @@ import { Skeleton } from "@/components/ui/states";
 const PEDIGREE_DEPTH = 4;
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
+/** Empty fields are left out; most horses only have a few identifiers. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  if (!children) return null;
   return (
     <div className="min-w-0">
       <dt className="text-xs font-medium text-charcoal/55">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm">{children || <span className="text-charcoal/35">—</span>}</dd>
+      <dd className="mt-0.5 break-words text-sm">{children}</dd>
     </div>
-  );
-}
-
-const label = (x: unknown) => (typeof x === "string" ? x : x && typeof x === "object" ? String((x as Record<string, unknown>).name ?? JSON.stringify(x)) : String(x));
-const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
-const score = (v: number | null) => (v == null ? null : new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 2 }).format(v));
-
-function Scores({ h }: { h: HorseDetail }) {
-  const items: [string, number | null][] = [
-    ["امتیاز کلی", h.max_score], ["پرش", h.jumpscore], ["درساژ", h.dressagescore],
-    ["مسابقه‌ی سه‌روزه", h.eventingscore], ["PSR پرش", h.psr_jumping], ["PSR درساژ", h.psr_dressage],
-  ];
-  const shown = items.filter(([, v]) => v != null);
-  if (!shown.length) return <p className="text-sm text-charcoal/55">امتیاز مسابقه‌ای ثبت نشده است.</p>;
-  return (
-    <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-      {shown.map(([k, v]) => (
-        <div key={k}>
-          <dt className="text-xs font-medium text-charcoal/55">{k}</dt>
-          <dd className="tnum mt-0.5 text-2xl font-bold text-forest">{score(v)}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -53,11 +34,9 @@ async function HorseView({ params, searchParams }: { params: Promise<{ id: strin
   const tab = parseTab(sp.tab);
   const h = await getHorse(id);
   if (!h) notFound();
-  const [nodes, kids] = await Promise.all([getPedigree(h, PEDIGREE_DEPTH), h.sex === 0 ? countOffspring(h.id) : 0]);
+  const [nodes, kids] = await Promise.all([getPedigree(h, PEDIGREE_DEPTH), h.sex === 0 || h.sex === 1 ? countOffspring(h.id) : 0]);
   const paging = { path: `/admin/horses/${h.id}`, sp };
   const aliases = [h.alias1, h.alias2, h.alias3].filter(Boolean).join(" · ");
-  const riders = list(h.riders);
-  const predicates = list(h.predicates);
 
   return (
     <div className="space-y-6">
@@ -70,18 +49,18 @@ async function HorseView({ params, searchParams }: { params: Promise<{ id: strin
           {kids > 0 && <OffspringReportLink id={h.id} total={kids} />}
         </div>
         {aliases && <p className="mt-1.5 text-sm text-charcoal/65">نام‌های دیگر: <bdi>{aliases}</bdi></p>}
+        <div className="mt-3"><SexLine sex={h.sex} year={h.year} kids={kids} /></div>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Badge tone="forest">{sexLabel(h.sex)}</Badge>
-          {h.year && <Badge>متولد {yr(h.year)}</Badge>}
           {h.studbook_shortname && <Badge tone="gold"><bdi>{h.studbook_shortname}</bdi></Badge>}
           {h.has_results && <Badge tone="forest">در مسابقات</Badge>}
           {h.is_deceased && <Badge>فوت‌شده</Badge>}
           {h.approved && <Badge tone="gold">تأییدشده</Badge>}
           {h.is_base_mare && <Badge>مادیان مولد</Badge>}
         </div>
+        <div className="mt-4"><HorseProfile h={h} /></div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="اصل و نسب" hint="پدر و پدر مادر، مهم‌ترین نشانه‌های خون این اسب">
           <KeyAncestors nodes={nodes} root={h} />
           <dl className="mt-4">
@@ -99,18 +78,6 @@ async function HorseView({ params, searchParams }: { params: Promise<{ id: strin
             <Field label="ریزتراشه">{h.chipnumber && <Ltr>{h.chipnumber}</Ltr>}</Field>
             <Field label="نام ورزشی">{h.sport_name && <bdi>{h.sport_name}</bdi>}</Field>
           </dl>
-        </Panel>
-        <Panel title="عملکرد">
-          <Scores h={h} />
-          {riders.length > 0 && (
-            <div className="mt-5 border-t border-line pt-4">
-              <p className="mb-1.5 text-xs font-medium text-charcoal/55">سوارکاران</p>
-              <p className="text-sm"><bdi>{riders.map(label).join("، ")}</bdi></p>
-            </div>
-          )}
-          {predicates.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-1.5">{predicates.map((p, i) => <Badge key={i} tone="gold"><bdi>{label(p)}</bdi></Badge>)}</div>
-          )}
         </Panel>
       </div>
 

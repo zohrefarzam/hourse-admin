@@ -1,13 +1,13 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { Check, Ellipsis } from "lucide-react";
-import { sexLabel, type HorseRow } from "@/lib/db/horses";
+import type { HorseRow } from "@/lib/db/horses";
+import { SexBadge } from "@/components/horses/sex-badge";
 import { yr } from "@/lib/format";
 import { sportLevel } from "@/lib/sport";
 import { Badge, TableWrap, Td, Th } from "@/components/ui/data-table";
 import { ExpandableRow, ExpandToggle } from "@/components/horses/expandable-row";
 
-const TONE = { 0: "forest", 1: "sage", 2: "gold" } as const;
 const none = <span className="text-charcoal/35">—</span>;
 
 const predicateText = (x: unknown) =>
@@ -83,7 +83,7 @@ export function HorseTable({ rows, parent = "sire", highlight, relation, expand 
               ) : (
                 <Td><HorseLink id={h.father_id} name={h.father} /></Td>
               )}
-              <Td>{h.sex != null && h.sex in TONE ? <Badge tone={TONE[h.sex as 0 | 1 | 2]}>{sexLabel(h.sex)}</Badge> : none}</Td>
+              <Td><SexBadge sex={h.sex} /></Td>
               <Td>{h.sb ? <bdi>{h.sb}</bdi> : none}</Td>
               <Td className="tnum whitespace-nowrap">{sport ?? none}</Td>
               <Td>{h.approved ? <Check aria-label="تأییدشده" className="size-4 text-forest" /> : null}</Td>
