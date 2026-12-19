@@ -5,7 +5,7 @@ type Named = { name?: unknown; shortname?: unknown };
 const names = (x: unknown, key: keyof Named = "name") =>
   (Array.isArray(x) ? x : []).map((v: Named | string) => (typeof v === "string" ? v : String(v?.[key] ?? v?.name ?? ""))).filter(Boolean);
 
-const height = new Intl.NumberFormat("fa-IR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const height = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 type Props = {
   jumpscore: number | null; dressagescore: number | null; eventingscore: number | null;
@@ -17,17 +17,17 @@ export function HorseProfile({ h }: { h: Props }) {
   const sports: string[] = [];
   if (h.jumpscore != null) {
     const m = jumpHeight(h.jumpscore);
-    sports.push(m ? `پرش تا ${height.format(m)} متر` : "پرش");
+    sports.push(m ? `Jumping up to ${height.format(m)} m` : "Jumping");
   }
-  if (h.dressagescore != null) sports.push("درساژ");
-  if (h.eventingscore != null) sports.push("سه‌روزه");
+  if (h.dressagescore != null) sports.push("Dressage");
+  if (h.eventingscore != null) sports.push("Eventing");
   const titles = names(h.predicates);
   const licences = names(h.gek, "shortname");
   const riders = names(h.riders);
 
   const rows: [string, React.ReactNode][] = [];
   if (sports.length)
-    rows.push(["سطح ورزشی", (
+    rows.push(["Sport level", (
       <span key="s" className="flex flex-wrap gap-1.5">
         {sports.map((s) => (
           <span key={s} className="tnum inline-flex h-7 items-center gap-1.5 rounded-full border border-forest/20 bg-forest/10 px-2.5 text-sm font-semibold text-forest">
@@ -36,9 +36,9 @@ export function HorseProfile({ h }: { h: Props }) {
         ))}
       </span>
     )]);
-  if (titles.length) rows.push(["عنوان‌ها", <bdi key="t" className="font-medium text-forest">{titles.join("، ")}</bdi>]);
-  if (licences.length) rows.push(["مجوز تولید نسل", <bdi key="l" className="italic">{licences.join("، ")}</bdi>]);
-  if (riders.length) rows.push(["سوارکاران", <bdi key="r">{riders.join("، ")}</bdi>]);
+  if (titles.length) rows.push(["Titles", <bdi key="t" className="font-medium text-forest">{titles.join(", ")}</bdi>]);
+  if (licences.length) rows.push(["Breeding licences", <bdi key="l" className="italic">{licences.join(", ")}</bdi>]);
+  if (riders.length) rows.push(["Riders", <bdi key="r">{riders.join(", ")}</bdi>]);
   if (!rows.length) return null;
 
   return (

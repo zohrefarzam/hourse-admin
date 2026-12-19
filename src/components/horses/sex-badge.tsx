@@ -34,13 +34,13 @@ export function SexLine({ sex, year, kids = 0 }: { sex: number | null; year: num
   const embryo = s.key === "embryo";
   const age = embryo ? null : ageLabel(year);
   const note =
-    s.key === "gelding" ? (kids > 0 ? "پیش از اخته شدن تولید نسل کرده است" : "نمی‌تواند تولید نسل کند")
-    : embryo ? "به‌صورت جنین ثبت شده است" : null;
+    s.key === "gelding" ? (kids > 0 ? "Bred before being gelded" : "Cannot breed")
+    : embryo ? "Recorded as an embryo" : null;
   return (
     <div className="tnum flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sm text-charcoal/75">
       <SexBadge sex={sex} size="md" />
       {age && <span className="font-semibold text-charcoal">{age}</span>}
-      {known && <span>{embryo ? "سال ثبت" : "متولد"} {yr(year)}</span>}
+      {known && <span>{embryo ? "Year recorded" : "Born"} {yr(year)}</span>}
       {note && (
         <>
           <span aria-hidden className="text-charcoal/30">·</span>

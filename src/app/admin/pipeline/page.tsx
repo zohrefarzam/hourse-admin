@@ -12,13 +12,13 @@ import { ColumnChart } from "@/components/charts/column-chart";
 import { BarList } from "@/components/charts/bar-list";
 import { Skeleton } from "@/components/ui/states";
 
-const STATUS: Record<string, string> = { done: "تکمیل‌شده", split: "تقسیم‌شده", pending: "در انتظار", running: "در حال اجرا", error: "ناموفق" };
+const STATUS: Record<string, string> = { done: "Completed", split: "Split", pending: "Pending", running: "Running", error: "Failed" };
 const KIND: Record<string, string> = {
-  studbook: "دفتر نژاد",
-  studbook_year: "دفتر نژاد و سال تولد",
-  studbook_year_name: "دفتر نژاد، سال و نام",
-  name_fragment: "بخشی از نام",
-  split: "بخش بزرگ (تقسیم‌شده)",
+  studbook: "Studbook",
+  studbook_year: "Studbook and birth year",
+  studbook_year_name: "Studbook, year and name",
+  name_fragment: "Name fragment",
+  split: "Large chunk (split)",
 };
 
 async function PipelineView({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -33,21 +33,21 @@ async function PipelineView({ searchParams }: { searchParams: Promise<SearchPara
   return (
     <div className="space-y-6">
       <div className="stagger grid gap-4 sm:grid-cols-3">
-        <StatCard icon={CheckCircle2} meter={(done / Math.max(1, total)) * 100} label="پیشرفت کراولر" value={pct(done, total)} hint={`${num(done)} از ${num(total)} بخش تکمیل شده است`} />
-        <StatCard icon={FileDown} label="صفحه‌های دریافت‌شده" value={fmt(Number(pg.c))} hint={`${fmt(Number(pg.rows))} ردیف داده`} />
-        <StatCard icon={Clock} label="آخرین دریافت" value={pg.last ? dayFa(pg.last) : "—"} hint={pg.last ? dateTimeFa(pg.last) : "هنوز صفحه‌ای دریافت نشده است"} />
+        <StatCard icon={CheckCircle2} meter={(done / Math.max(1, total)) * 100} label="Crawler progress" value={pct(done, total)} hint={`${num(done)} of ${num(total)} chunks completed`} />
+        <StatCard icon={FileDown} label="Pages fetched" value={fmt(Number(pg.c))} hint={`${fmt(Number(pg.rows))} data rows`} />
+        <StatCard icon={Clock} label="Last fetch" value={pg.last ? dayFa(pg.last) : "—"} hint={pg.last ? dateTimeFa(pg.last) : "No pages fetched yet"} />
       </div>
 
       {d.daily.length > 1 && (
-        <Panel title="صفحه‌های دریافت‌شده در هر روز" hint="۱۴ روز فعال اخیر">
-          <ColumnChart data={d.daily.map((r) => ({ label: dayFa(r.dd), value: Number(r.c) }))} unit="صفحه" />
+        <Panel title="Pages fetched per day" hint="Last 14 active days">
+          <ColumnChart data={d.daily.map((r) => ({ label: dayFa(r.dd), value: Number(r.c) }))} unit="pages" />
         </Panel>
       )}
 
       <div className={d.queue.length ? "grid gap-4 lg:grid-cols-3" : ""}>
-        <Panel title="بخش‌ها" hint="کراولر فهرست اسب‌ها را بخش‌بخش دریافت می‌کند؛ بخش‌های بزرگ دوباره تقسیم می‌شوند." className={d.queue.length ? "lg:col-span-2" : ""}>
+        <Panel title="Chunks" hint="The crawler fetches the horse list chunk by chunk; large chunks are split again." className={d.queue.length ? "lg:col-span-2" : ""}>
           <TableWrap>
-            <thead><tr><Th>نوع</Th><Th>وضعیت</Th><Th right>تعداد بخش</Th><Th right>تعداد اسب</Th><Th right>صفحه‌ها</Th></tr></thead>
+            <thead><tr><Th>Type</Th><Th>Status</Th><Th right>Chunks</Th><Th right>Horses</Th><Th right>Pages</Th></tr></thead>
             <tbody>
               {parts.rows.map((p) => (
                 <tr key={`${p.kind}-${p.status}`}>
@@ -55,7 +55,7 @@ async function PipelineView({ searchParams }: { searchParams: Promise<SearchPara
                   <Td><Badge tone={p.status === "done" ? "forest" : p.status === "split" ? "gold" : "neutral"}>{STATUS[p.status] ?? p.status}</Badge></Td>
                   <Td right>{num(Number(p.c))}</Td>
                   <Td right>{num(Number(p.items))}</Td>
-                  <Td right>{num(Number(p.pd))} از {num(Number(p.pe))}</Td>
+                  <Td right>{num(Number(p.pd))} of {num(Number(p.pe))}</Td>
                 </tr>
               ))}
             </tbody>
@@ -63,8 +63,8 @@ async function PipelineView({ searchParams }: { searchParams: Promise<SearchPara
           <div className="mt-3"><TablePager page={parts.page} totalPages={parts.totalPages} path="/admin/pipeline" sp={sp} param="parts" /></div>
         </Panel>
         {d.queue.length > 0 && (
-          <Panel title="صف تکمیل اطلاعات" hint="کارهای تکمیلی هر اسب (سابقه‌ی ورزشی، رسانه، اخبار)">
-            <BarList data={d.queue.map((q) => ({ label: `${q.kind} · ${STATUS[q.status] ?? q.status}`, value: Number(q.c) }))} unit="کار" />
+          <Panel title="Enrichment queue" hint="Follow-up jobs for each horse (sport record, media, news)">
+            <BarList data={d.queue.map((q) => ({ label: `${q.kind} · ${STATUS[q.status] ?? q.status}`, value: Number(q.c) }))} unit="jobs" />
           </Panel>
         )}
       </div>
@@ -75,7 +75,7 @@ async function PipelineView({ searchParams }: { searchParams: Promise<SearchPara
 export default function PipelinePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <div className="space-y-6">
-      <PageHeader title="جمع‌آوری داده" subtitle={<>وضعیت کراولری که اطلاعات اسب‌ها را از <bdi>HorseTelex</bdi> دریافت می‌کند.</>} />
+      <PageHeader title="Data collection" subtitle={<>Status of the crawler that fetches horse data from <bdi>HorseTelex</bdi>.</>} />
       <Suspense fallback={<Skeleton className="h-[40rem]" />}>
         <PipelineView searchParams={searchParams} />
       </Suspense>

@@ -3,9 +3,9 @@ import { CollectIcon, HorseIcon, OverviewIcon, PedigreeIcon, StudbookIcon, type 
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/admin", label: "نمای کلی", icon: OverviewIcon },
-  { href: "/admin/horses", label: "اسب‌ها", icon: HorseIcon },
-  { href: "/admin/studbooks", label: "دفترهای نژاد", icon: StudbookIcon },
-  { href: "/admin/breeding", label: "اصلاح نژاد", icon: PedigreeIcon },
-  { href: "/admin/pipeline", label: "جمع‌آوری داده", icon: CollectIcon },
+  { href: "/admin", label: "Overview", icon: OverviewIcon },
+  { href: "/admin/horses", label: "Horses", icon: HorseIcon },
+  { href: "/admin/studbooks", label: "Studbooks", icon: StudbookIcon },
+  { href: "/admin/breeding", label: "Breeding", icon: PedigreeIcon },
+  { href: "/admin/pipeline", label: "Data collection", icon: CollectIcon },
 ];

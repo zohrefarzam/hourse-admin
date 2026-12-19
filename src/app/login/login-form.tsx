@@ -21,17 +21,17 @@ export function LoginForm() {
       )}
 
       <div className="space-y-1.5">
-        <label htmlFor="username" className="text-sm font-semibold">نام کاربری</label>
+        <label htmlFor="username" className="text-sm font-semibold">Username</label>
         <input id="username" name="username" type="text" dir="ltr" autoComplete="username" required autoFocus
           defaultValue={state.username} aria-invalid={!!state.error} className={field} />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="password" className="text-sm font-semibold">رمز عبور</label>
+        <label htmlFor="password" className="text-sm font-semibold">Password</label>
         <div className="relative">
           <input id="password" name="password" type={show ? "text" : "password"} dir="ltr" autoComplete="current-password"
             required aria-invalid={!!state.error} className={`${field} ps-12`} />
-          <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+          <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}
             className="press absolute inset-y-0 end-0 flex w-12 items-center justify-center rounded-e-full text-charcoal/60 hover:text-forest focus-visible:outline-2 focus-visible:outline-forest">
             {show ? <EyeOff aria-hidden className="size-[18px]" /> : <Eye aria-hidden className="size-[18px]" />}
           </button>
@@ -41,7 +41,7 @@ export function LoginForm() {
       <button type="submit" disabled={pending}
         className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-forest text-[15px] font-semibold text-ivory hover:bg-forest/90 disabled:cursor-not-allowed disabled:opacity-70">
         {pending && <Loader2 aria-hidden className="size-4 animate-spin" />}
-        {pending ? "در حال ورود…" : "ورود"}
+        {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
   );

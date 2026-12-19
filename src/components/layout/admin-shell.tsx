@@ -64,7 +64,7 @@ function SignOut() {
     <form action={logout} className="mt-auto px-3 pb-4">
       <button type="submit" className="press flex h-10 w-full cursor-pointer items-center gap-3 rounded-full px-4 text-sm font-medium text-white/65 hover:bg-white/8 hover:text-white focus-visible:outline-white/70">
         <LogOut aria-hidden className="size-[18px]" />
-        خروج
+        Sign out
       </button>
     </form>
   );
@@ -106,7 +106,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className="min-w-0 overflow-x-clip">
         <header className="glass sticky top-0 z-30 flex items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 lg:hidden">
-          <button aria-label="باز کردن منو" onClick={() => setOpen(true)} className="press grid size-10 cursor-pointer place-items-center rounded-full hover:bg-soft">
+          <button aria-label="Open menu" onClick={() => setOpen(true)} className="press grid size-10 cursor-pointer place-items-center rounded-full hover:bg-soft">
             <Menu aria-hidden className="size-5" />
           </button>
           <span className="flex items-center gap-2 text-lg font-bold text-forest">
@@ -118,10 +118,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="منوی اصلی">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Main menu">
           <div className="absolute inset-0 bg-charcoal/50 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-3 start-3 flex w-64 flex-col overflow-y-auto rounded-3xl bg-forest">
-            <button aria-label="بستن منو" onClick={() => setOpen(false)} className="press absolute end-3 top-5 grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/10">
+            <button aria-label="Close menu" onClick={() => setOpen(false)} className="press absolute end-3 top-5 grid size-9 cursor-pointer place-items-center rounded-full text-white/70 hover:bg-white/10">
               <X aria-hidden className="size-5" />
             </button>
             <SidebarBody onNavigate={() => setOpen(false)} />

@@ -19,8 +19,8 @@ async function OverviewContent() {
   if (!db.ok) {
     return (
       <ErrorState
-        title={db.reason === "not-configured" ? "پایگاه داده پیکربندی نشده است" : "پایگاه داده در دسترس نیست"}
-        description={db.reason === "not-configured" ? "مقدارهای DB_HOST، DB_PORT، DB_NAME، DB_USER و DB_PASSWORD را در فایل .env.local تنظیم کنید." : "اتصال شبکه یا VPN و تنظیمات اتصال را بررسی کنید و دوباره تلاش کنید."}
+        title={db.reason === "not-configured" ? "Database not configured" : "Database unavailable"}
+        description={db.reason === "not-configured" ? "Set DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in .env.local." : "Check the network or VPN connection and the connection settings, then try again."}
       />
     );
   }
@@ -30,27 +30,27 @@ async function OverviewContent() {
   return (
     <div className="space-y-6">
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={HorseIcon} label="اسب‌ها" value={fmt(o.total)} hint={`${num(o.total)} رکورد`} />
-        <StatCard icon={Trophy} meter={(o.withResults / o.total) * 100} label="دارای نتایج مسابقه" value={fmt(o.withResults)} hint={`${pct(o.withResults, o.total)} از کل اسب‌ها`} />
-        <StatCard icon={PedigreeIcon} meter={(o.bothParents / o.total) * 100} label="هر دو والد مشخص" value={pct(o.bothParents, o.total)} hint={`${fmt(o.bothParents)} اسب · ${pct(o.anyParent, o.total)} دست‌کم یک والد مشخص دارند`} />
-        <StatCard icon={CollectIcon} meter={(o.crawl.partsDone / Math.max(1, o.crawl.partsTotal)) * 100} label="پیشرفت کراولر" value={crawlPct} hint={`${num(o.crawl.partsDone)} از ${num(o.crawl.partsTotal)} بخش`} />
+        <StatCard icon={HorseIcon} label="Horses" value={fmt(o.total)} hint={`${num(o.total)} records`} />
+        <StatCard icon={Trophy} meter={(o.withResults / o.total) * 100} label="With competition results" value={fmt(o.withResults)} hint={`${pct(o.withResults, o.total)} of all horses`} />
+        <StatCard icon={PedigreeIcon} meter={(o.bothParents / o.total) * 100} label="Both parents known" value={pct(o.bothParents, o.total)} hint={`${fmt(o.bothParents)} horses · ${pct(o.anyParent, o.total)} have at least one known parent`} />
+        <StatCard icon={CollectIcon} meter={(o.crawl.partsDone / Math.max(1, o.crawl.partsTotal)) * 100} label="Crawler progress" value={crawlPct} hint={`${num(o.crawl.partsDone)} of ${num(o.crawl.partsTotal)} chunks`} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="اسب‌های متولدشده در هر دهه" hint="بر اساس سال تولد (میلادی)، از ۱۹۰۰ به بعد" className="lg:col-span-2">
+        <Panel title="Horses born per decade" hint="By year of birth, from 1900 onward" className="lg:col-span-2">
           <ColumnChart data={o.decades} />
         </Panel>
-        <Panel title="توزیع جنسیت" hint="سهم از کل اسب‌ها">
+        <Panel title="Sex distribution" hint="Share of all horses">
           <SplitBar data={[
-            { label: "مادیان", value: o.mares },
-            { label: "نریان", value: o.stallions },
-            { label: "اخته", value: o.geldings },
+            { label: "Mares", value: o.mares },
+            { label: "Stallions", value: o.stallions },
+            { label: "Geldings", value: o.geldings },
           ]} />
           <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
             {[
-              ["اسب‌های فوت‌شده", num(o.deceased)],
-              ["بدون هیچ والد مشخص", num(o.total - o.anyParent)],
-              ["دارای نتایج مسابقه", pct(o.withResults, o.total)],
+              ["Deceased horses", num(o.deceased)],
+              ["No known parent", num(o.total - o.anyParent)],
+              ["With competition results", pct(o.withResults, o.total)],
             ].map(([k, v]) => (
               <div key={k} className="flex items-center justify-between gap-3">
                 <dt className="text-charcoal/65">{k}</dt>
@@ -62,16 +62,16 @@ async function OverviewContent() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="بزرگ‌ترین دفترهای نژاد" hint="تعداد اسب ثبت‌شده، ۱۰ مورد برتر">
+        <Panel title="Largest studbooks" hint="Registered horses, top 10">
           <BarList data={o.studbooks} />
         </Panel>
-        <Panel title="پرتولیدترین پدرها" hint="تعداد فرزندان ثبت‌شده، ۱۰ مورد برتر">
-          <BarList data={o.sires} unit="فرزند" />
+        <Panel title="Most productive sires" hint="Registered offspring, top 10">
+          <BarList data={o.sires} unit="offspring" />
         </Panel>
       </div>
 
       <p className="text-xs text-charcoal/50">
-        داده‌ها هر ساعت به‌روز می‌شوند{o.lastSeen ? ` · آخرین به‌روزرسانی اسب‌ها: ${dateFa(o.lastSeen)}` : ""} · زمان پاسخ پایگاه داده: {num(db.latencyMs)} میلی‌ثانیه
+        Data refreshes hourly{o.lastSeen ? ` · Horses last updated: ${dateFa(o.lastSeen)}` : ""} · Database response time: {num(db.latencyMs)} ms
       </p>
     </div>
   );
@@ -90,7 +90,7 @@ function OverviewSkeleton() {
 export default function AdminHome() {
   return (
     <div className="space-y-8">
-      <PageHeader title="نمای کلی" subtitle="خلاصه‌ای از پایگاه داده‌ی شجره‌نامه‌ی اسب‌ها." />
+      <PageHeader title="Overview" subtitle="Summary of the horse pedigree database." />
       <Suspense fallback={<OverviewSkeleton />}>
         <OverviewContent />
       </Suspense>

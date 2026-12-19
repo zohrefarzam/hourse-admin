@@ -12,9 +12,12 @@ export const side = (path: string) => (path[0] === "f" ? "paternal" : "maternal"
 export type KeyRole = "sire" | "dam" | "damsire";
 export const KEY_ROLES: Record<string, KeyRole> = { f: "sire", m: "dam", mf: "damsire" };
 
-const WORD = { f: "پدر", m: "مادر" } as const;
-/** "mf" -> «پدر مادر», "fmf" -> «پدر مادر پدر». */
-export const relationLabel = (path: string) => [...path].reverse().map((c) => WORD[c as "f" | "m"]).join(" ");
+const WORD = { f: "sire", m: "dam" } as const;
+/** "mf" -> "Dam's sire", "fmf" -> "Sire's dam's sire". */
+export const relationLabel = (path: string) => {
+  const s = [...path].map((c) => WORD[c as "f" | "m"]).join("'s ");
+  return s[0].toUpperCase() + s.slice(1);
+};
 
 /** Name recorded for an ancestor even when it is not linked to a horse record. */
 export function knownName(nodes: Pedigree, root: PedigreeRoot, path: string): string | null {
@@ -110,30 +113,8 @@ export function buildDamLine(
 }
 
 const bySex = (sex: number | null, female: string, male: string) =>
-  sex === 2 ? female : sex === 0 || sex === 1 ? male : `${female} یا ${male}`;
+  sex === 2 ? female : sex === 0 || sex === 1 ? male : `${female} or ${male}`;
 
-/** Where a relative sits: a sibling of the horse, or a child of the n-th dam (n >= 2). */
-export type Kinship = { type: "sibling"; full: boolean } | { type: "damline"; n: number; line: boolean };
-
-/** «برادر ناتنی», «خاله», «دایی مادر», «مادر» … */
-export function kinLabel(k: Kinship, sex: number | null): string {
-  if (k.type === "sibling") return bySex(sex, k.full ? "خواهر تنی" : "خواهر ناتنی", k.full ? "برادر تنی" : "برادر ناتنی");
-  if (k.line) return relationLabel("m".repeat(k.n - 1));
-  const base = bySex(sex, "خاله", "دایی");
-  return k.n === 2 ? base : `${base} ${relationLabel("m".repeat(k.n - 2))}`;
-}
-
-/** Label for a child of that relative: «خواهرزاده», «پسرخاله», «دختردایی», or «فرزند خاله مادر» further out. */
-export function kinChildLabel(k: Kinship, parentSex: number | null, childSex: number | null): string {
-  if (k.type === "sibling") return parentSex === 2 ? "خواهرزاده" : parentSex == null ? "خواهرزاده یا برادرزاده" : "برادرزاده";
-  if (k.n === 2 && !k.line) {
-    return parentSex === 2 ? bySex(childSex, "دخترخاله", "پسرخاله") : parentSex == null ? "فرزند خاله یا دایی" : bySex(childSex, "دختردایی", "پسردایی");
-  }
-  return `فرزند ${kinLabel(k, parentSex)}`;
-}
-
-/** A dam-line child at level 1 is a sibling of the horse; further up it is an aunt/uncle or the line dam. */
-export function damLineKinship(level: { n: number; lineChildId: string }, row: HorseRow, horse: { father_id: string | null }): Kinship {
-  if (level.n === 1) return { type: "sibling", full: horse.father_id != null && row.father_id === horse.father_id };
-  return { type: "damline", n: level.n, line: row.id === level.lineChildId };
-}
+/** Badge for another offspring of the 1st dam: "Full sister", "Half brother". */
+export const siblingLabel = (full: boolean, sex: number | null) =>
+  bySex(sex, full ? "Full sister" : "Half sister", full ? "Full brother" : "Half brother");

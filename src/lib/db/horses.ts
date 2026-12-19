@@ -7,61 +7,53 @@ import { JUMP_HEIGHT_SQL } from "@/lib/sport";
 import { SEX_SQL, sexInfo } from "@/lib/sex";
 import { buildDamLine, type Brood, type Pedigree, type PedigreeRoot } from "@/lib/pedigree";
 
-export const SEX_LABEL: Record<number, string> = { 0: "نریان", 1: "اخته", 2: "مادیان" };
+export const SEX_LABEL: Record<number, string> = { 0: "Stallion", 1: "Gelding", 2: "Mare" };
 export const sexLabel = (s: number | null) => sexInfo(s).label;
 export { PAGE_SIZE } from "@/lib/paging";
-
-export const SORTS = {
-  newest: { label: "جدیدترین کره‌ها", sql: "year desc nulls last" },
-  oldest: { label: "قدیمی‌ترین کره‌ها", sql: "year asc nulls last" },
-  name: { label: "نام (الفبایی)", sql: "name asc" },
-  rating: { label: "بالاترین امتیاز", sql: "max_score desc nulls last" },
-  id: { label: "آخرین افزوده‌شده", sql: "id desc" },
-} as const;
-export type SortKey = keyof typeof SORTS;
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => toLatinDigits((Array.isArray(v) ? v[0] : v) ?? "");
 
-export type HorseFilters = { q: string; sex: string; studbook: string; from: string; to: string; results: boolean; sort: SortKey; page: number };
+export type HorseFilters = { name: string; father: string; mother: string; damsire: string; year: string; fei: string; studbook: string; ueln: string; chip: string; page: number };
 
 export function parseFilters(sp: SP): HorseFilters {
-  const sort = one(sp.sort) as SortKey;
+  const text = (k: string) => one(sp[k]).trim().slice(0, 80);
   const num = (v: string) => (/^\d{1,9}$/.test(v) ? v : "");
   return {
-    q: one(sp.q).trim().slice(0, 80),
-    sex: /^[0-2]$/.test(one(sp.sex)) ? one(sp.sex) : "",
-    studbook: num(one(sp.studbook)),
-    from: num(one(sp.from)),
-    to: num(one(sp.to)),
-    results: one(sp.results) === "1",
-    sort: sort in SORTS ? sort : "newest",
+    name: text("name"),
+    father: text("father"),
+    mother: text("mother"),
+    damsire: text("damsire"),
+    year: num(text("year")),
+    fei: text("fei"),
+    studbook: num(text("studbook")),
+    ueln: text("ueln"),
+    chip: text("chip").replace(/\s/g, ""),
     page: Math.min(400, Math.max(1, Number(one(sp.page)) || 1)),
   };
 }
+
+/** Words in order, any punctuation between them: "chacco blue" matches CHACCO-BLUE and MISS CHACCO BLUE. */
+export const namePattern = (v: string) =>
+  v.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map((w) => w.replace(/[\\%_]/g, (m) => "\\" + m)).join("%");
 
 function buildWhere(f: HorseFilters) {
   const c: string[] = [];
   const p: unknown[] = [];
   const add = (sql: string, v: unknown) => {
     p.push(v);
-    c.push(sql.replace("?", `$${p.length}`));
+    c.push(sql.replaceAll("?", `$${p.length}`));
   };
-  if (f.q) {
-    const like = `%${f.q.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
-    if (/^\d{1,12}$/.test(f.q)) {
-      p.push(like, f.q);
-      c.push(`(name ilike $${p.length - 1} or id = $${p.length}::bigint)`);
-    } else add("name ilike ?", like);
-  }
-  if (f.sex) {
-    p.push(Number(f.sex));
-    c.push(`sex in ($${p.length}::int, $${p.length}::int + 48)`);
-  }
+  const like = (v: string) => `%${v.replace(/[\\%_]/g, (m) => "\\" + m)}%`;
+  if (f.name) add("name ilike ?", `%${namePattern(f.name)}%`);
+  if (f.father) add("father ilike ?", `%${namePattern(f.father)}%`);
+  if (f.mother) add("mother ilike ?", `%${namePattern(f.mother)}%`);
+  if (f.damsire) add("father_of_mother ilike ?", `%${namePattern(f.damsire)}%`);
+  if (f.year) add("year = ?::int", Number(f.year));
+  if (f.fei) add("fei ilike ?", like(f.fei));
   if (f.studbook) add("studbook_id = ?::int", Number(f.studbook));
-  if (f.from) add("year >= ?::int", Number(f.from));
-  if (f.to) add("year <= ?::int", Number(f.to));
-  if (f.results) c.push("has_results");
+  if (f.ueln) add("(ueln ilike ? or reg ilike ? or life_number_alpha3 ilike ?)", like(f.ueln));
+  if (f.chip) add("replace(chipnumber, ' ', '') ilike ?", like(f.chip));
   return { sql: c.length ? `where ${c.join(" and ")}` : "", p };
 }
 
@@ -81,11 +73,15 @@ const ROW_COLS = `id, name, ${SEX_SQL} sex, year, studbook_shortname sb, father,
 
 export async function listHorses(f: HorseFilters) {
   const w = buildWhere(f);
+  const n = w.p.length;
+  const pat = namePattern(f.name);
+  // Exact name first, then names starting with the search, then A-Z.
+  const order = pat ? `name ilike $${n + 1} desc, name ilike $${n + 2} desc, name, year desc nulls last, id` : "name, year desc nulls last, id";
   const [rows, cnt] = await Promise.all([
     query<HorseRow>(
       `select ${ROW_COLS}
-       from horses ${w.sql} order by ${SORTS[f.sort].sql}, id limit ${PAGE_SIZE + 1} offset ${(f.page - 1) * PAGE_SIZE}`,
-      w.p,
+       from horses ${w.sql} order by ${order} limit ${PAGE_SIZE + 1} offset ${(f.page - 1) * PAGE_SIZE}`,
+      pat ? [...w.p, pat, `${pat}%`] : w.p,
     ),
     query<{ c: string }>(`select count(*) c from (select 1 from horses ${w.sql} limit 100001) x`, w.p),
   ]);
@@ -214,18 +210,14 @@ async function broodsOf(motherIds: string[], cap: number) {
   return out;
 }
 
-export async function getSiblings(h: { id: string; father_id: string | null; mother_id: string | null }) {
-  const [dam, paternal] = await Promise.all([
-    h.mother_id ? broodsOf([h.mother_id], 500) : Promise.resolve(new Map<string, Brood>()),
-    h.father_id
-      ? query<{ c: string }>(
-          "select count(*) c from horses where father_id = $1::bigint and mother_id is distinct from $2::bigint and id <> $3::bigint",
-          [h.father_id, h.mother_id, h.id],
-        )
-      : Promise.resolve([{ c: "0" }]),
-  ]);
-  const b = h.mother_id ? dam.get(h.mother_id) : undefined;
-  return { damOffspring: b?.rows ?? [], damTotal: b?.total ?? 0, paternalHalf: Number(paternal[0].c) };
+/** Offspring of the sire out of other dams. */
+export async function countPaternalHalf(h: { id: string; father_id: string | null; mother_id: string | null }) {
+  if (!h.father_id) return 0;
+  const r = await query<{ c: string }>(
+    "select count(*) c from horses where father_id = $1::bigint and mother_id is distinct from $2::bigint and id <> $3::bigint",
+    [h.father_id, h.mother_id, h.id],
+  );
+  return Number(r[0].c);
 }
 
 export async function getDamLine(root: PedigreeRoot, nodes: Pedigree, depth = 4, pages: Map<string, number> = new Map()) {
@@ -247,9 +239,9 @@ export type OffspringStats = { total: number; stallions: number; mares: number; 
 export const OFFSPRING_SEX = { stallion: 0, gelding: 1, mare: 2 } as const;
 export type OffspringSex = keyof typeof OFFSPRING_SEX;
 export const OFFSPRING_SORTS = {
-  sport: { label: "بالاترین سطح ورزشی", sql: `${JUMP_HEIGHT_SQL} desc nulls last, year desc nulls last` },
-  new: { label: "جدیدترین", sql: "year desc nulls last" },
-  old: { label: "قدیمی‌ترین", sql: "year asc nulls last" },
+  sport: { label: "Highest sport level", sql: `${JUMP_HEIGHT_SQL} desc nulls last, year desc nulls last` },
+  new: { label: "Youngest first", sql: "year desc nulls last" },
+  old: { label: "Oldest first", sql: "year asc nulls last" },
 } as const;
 export type OffspringSort = keyof typeof OFFSPRING_SORTS;
 

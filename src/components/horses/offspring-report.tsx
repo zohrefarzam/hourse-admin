@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowLeft, Ellipsis } from "lucide-react";
+import { ArrowRight, Ellipsis } from "lucide-react";
 import { num, yr } from "@/lib/format";
 import { JUMP_HEIGHT } from "@/lib/sport";
 import type { Datum } from "@/components/charts/bar-list";
 
-export function OffspringReportLink({ id, total, label = "فرزندان" }: { id: string; total: number; label?: string }) {
+export function OffspringReportLink({ id, total, label = "Offspring" }: { id: string; total: number; label?: string }) {
   return (
     <Link
       href={`/admin/horses/${id}/offspring`}
@@ -15,7 +15,7 @@ export function OffspringReportLink({ id, total, label = "فرزندان" }: { i
       </span>
       {label}
       <span className="tnum text-charcoal/60">{num(total)}</span>
-      <ArrowLeft aria-hidden className="size-4" />
+      <ArrowRight aria-hidden className="size-4" />
     </Link>
   );
 }
@@ -24,7 +24,7 @@ export function OffspringReportLink({ id, total, label = "فرزندان" }: { i
 export function yearData(years: { year: number; count: number }[], now: number): Datum[] {
   return years.map(({ year, count }) => {
     const age = now - year;
-    return { label: `${yr(year)}، ${age > 0 ? `${num(age)} ساله` : age === 0 ? "کره‌ی امسال" : "هنوز متولد نشده"}`, tick: yr(year), value: count };
+    return { label: `${yr(year)}, ${age > 0 ? `${num(age)} years old` : age === 0 ? "foal of this year" : "not yet born"}`, tick: yr(year), value: count };
   });
 }
 
@@ -38,6 +38,6 @@ export function jumpData(jumps: { code: number; count: number }[]): Datum[] {
     else unknown += j.count;
   }
   const out: Datum[] = [...by].sort((a, b) => b[0] - a[0]).map(([m, c]) => ({ label: `${m.toFixed(2)} m`, value: c }));
-  if (unknown) out.push({ label: "ارتفاع نامشخص", value: unknown });
+  if (unknown) out.push({ label: "Unknown height", value: unknown });
   return out;
 }

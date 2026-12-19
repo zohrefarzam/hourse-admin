@@ -41,15 +41,15 @@ export function Pagination({
   const step = `${base} h-10 gap-1 border border-line-strong bg-white px-3.5 hover:border-forest/30 hover:text-forest`;
   const known = totalPages != null && totalPages > 1;
   return (
-    <nav aria-label="صفحه‌بندی" className="flex items-center justify-between gap-3 rounded-full border border-line bg-white p-1.5 ps-5">
+    <nav aria-label="Pagination" className="flex items-center justify-between gap-3 rounded-full border border-line bg-white p-1.5 ps-5">
       <p className="tnum text-sm text-charcoal/60">
-        صفحه <span className="font-semibold text-charcoal">{yr(page)}</span>
-        {known && <> از {yr(totalPages)}</>}
+        Page <span className="font-semibold text-charcoal">{yr(page)}</span>
+        {known && <> of {yr(totalPages)}</>}
       </p>
 
       <div className="flex items-center gap-1">
         <Link href={hrefFor(page - 1)} scroll={scroll} aria-disabled={page <= 1} tabIndex={page <= 1 ? -1 : undefined} rel="prev" className={`${step} ${page <= 1 ? off : ""}`}>
-          <ChevronRight aria-hidden className="size-4" /> قبلی
+          <ChevronLeft aria-hidden className="size-4" /> Previous
         </Link>
 
         {known && (
@@ -63,7 +63,7 @@ export function Pagination({
                     href={hrefFor(n)}
                     scroll={scroll}
                     aria-current={n === page ? "page" : undefined}
-                    aria-label={`صفحه ${yr(n)}`}
+                    aria-label={`Page ${yr(n)}`}
                     className={`${base} tnum h-10 min-w-10 px-3 ${n === page ? "bg-forest text-ivory" : "text-charcoal/70 hover:bg-forest/[0.06] hover:text-forest"}`}
                   >
                     {yr(n)}
@@ -75,7 +75,7 @@ export function Pagination({
         )}
 
         <Link href={hrefFor(page + 1)} scroll={scroll} aria-disabled={!hasNext} tabIndex={!hasNext ? -1 : undefined} rel="next" className={`${step} ${!hasNext ? off : ""}`}>
-          بعدی <ChevronLeft aria-hidden className="size-4" />
+          Next <ChevronRight aria-hidden className="size-4" />
         </Link>
       </div>
     </nav>

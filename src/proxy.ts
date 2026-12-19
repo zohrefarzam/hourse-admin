@@ -9,7 +9,7 @@ export async function proxy(req: NextRequest) {
   if (await verifyToken(req.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
 
   if (req.nextUrl.pathname.startsWith("/api/")) {
-    return NextResponse.json({ error: "ورود به حساب لازم است" }, { status: 401 });
+    return NextResponse.json({ error: "Sign-in required" }, { status: 401 });
   }
   return NextResponse.redirect(new URL("/login", req.url));
 }

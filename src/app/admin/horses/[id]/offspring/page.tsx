@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
   countOffspring, getHorse, getOffspring, getOffspringBreakdown,
   OFFSPRING_SEX, OFFSPRING_SORTS, type HorseDetail, type OffspringSex, type OffspringSort,
@@ -26,7 +26,7 @@ type SP = Promise<SearchParams>;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const SEX_FILTERS: { key: OffspringSex | "all"; label: string }[] = [
-  { key: "all", label: "همه" }, { key: "stallion", label: "نریان" }, { key: "mare", label: "مادیان" }, { key: "gelding", label: "اخته" },
+  { key: "all", label: "All" }, { key: "stallion", label: "Stallions" }, { key: "mare", label: "Mares" }, { key: "gelding", label: "Geldings" },
 ];
 
 /** Same page with the filter or sort changed; the page number resets. */
@@ -50,10 +50,10 @@ async function Report({ h, sp }: { h: HorseDetail; sp: SearchParams }) {
   try {
     [o, b] = await Promise.all([getOffspring(h.id, page, { sex: sexKey, sort, kids: true }), getOffspringBreakdown(h.id)]);
   } catch {
-    return <ErrorState title="بارگذاری فرزندان انجام نشد" description="پایگاه داده به‌موقع پاسخ نداد. صفحه را دوباره باز کنید." />;
+    return <ErrorState title="Could not load offspring" description="The database did not respond in time. Reload the page." />;
   }
   const s = o.stats;
-  if (!s.total) return <EmptyState title="فرزند ثبت‌شده‌ای وجود ندارد" description="هیچ اسبی در پایگاه داده این اسب را پدر یا مادر خود ثبت نکرده است." />;
+  if (!s.total) return <EmptyState title="No offspring recorded" description="No horse in the database lists this horse as its sire or dam." />;
 
   const shown = sexKey ? { stallion: s.stallions, mare: s.mares, gelding: s.geldings }[sexKey] : s.total;
   const totalPages = Math.max(1, Math.ceil(shown / PAGE_SIZE));
@@ -68,30 +68,30 @@ async function Report({ h, sp }: { h: HorseDetail; sp: SearchParams }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard label="کل فرزندان" value={num(s.total)} hint={first ? `متولد ${yr(first)} تا ${yr(last!)}` : undefined} />
-        <StatCard label="با سطح ورزشی ثبت‌شده" value={num(s.sport)} meter={(s.sport / s.total) * 100} hint={`${pct(s.sport, s.total)} از فرزندان`} />
-        <StatCard label="در مسابقات" value={num(s.results)} meter={(s.results / s.total) * 100} hint={`${pct(s.results, s.total)} از فرزندان نتیجه‌ی مسابقه دارند`} />
-        <StatCard label="تأییدشده" value={num(s.approved)} hint="فرزندانی که دفتر نژادی آن‌ها را برای تولید نسل تأیید کرده است" />
+        <StatCard label="Total offspring" value={num(s.total)} hint={first ? `Born ${yr(first)} to ${yr(last!)}` : undefined} />
+        <StatCard label="With a recorded sport level" value={num(s.sport)} meter={(s.sport / s.total) * 100} hint={`${pct(s.sport, s.total)} of offspring`} />
+        <StatCard label="In competition" value={num(s.results)} meter={(s.results / s.total) * 100} hint={`${pct(s.results, s.total)} of offspring have competition results`} />
+        <StatCard label="Approved" value={num(s.approved)} hint="Offspring approved for breeding by a studbook" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="نر و ماده" hint="فرزندان نریان، مادیان و اخته">
-          <SplitBar data={[{ label: "نریان", value: s.stallions }, { label: "مادیان", value: s.mares }, { label: "اخته", value: s.geldings }]} />
+        <Panel title="Sex split" hint="Stallion, mare and gelding offspring">
+          <SplitBar data={[{ label: "Stallions", value: s.stallions }, { label: "Mares", value: s.mares }, { label: "Geldings", value: s.geldings }]} />
         </Panel>
-        <Panel title="سال تولد فرزندان" hint="تعداد کره‌ها در هر سال. نشانگر را روی ستون ببرید تا سن آن‌ها را ببینید." className="lg:col-span-2">
-          {b.years.length ? <ColumnChart data={yearData(b.years, now)} unit="کره" /> : <p className="text-sm text-charcoal/55">سال تولد فرزندان ثبت نشده است.</p>}
+        <Panel title="Offspring birth years" hint="Number of foals per year. Hover over a column to see their age." className="lg:col-span-2">
+          {b.years.length ? <ColumnChart data={yearData(b.years, now)} unit="foals" /> : <p className="text-sm text-charcoal/55">Offspring birth years are not recorded.</p>}
         </Panel>
       </div>
 
-      <Panel title="بالاترین سطح پرش فرزندان" hint="هر فرزند با بالاترین ارتفاعی که در آن پریده شمرده شده است">
-        {jumps.length ? <BarList data={jumps} unit="فرزند" /> : <p className="text-sm text-charcoal/55">برای هیچ‌یک از فرزندان سطح پرش ثبت نشده است.</p>}
+      <Panel title="Highest jumping level of offspring" hint="Each offspring is counted at the highest height it has jumped">
+        {jumps.length ? <BarList data={jumps} unit="offspring" /> : <p className="text-sm text-charcoal/55">No jumping level is recorded for any offspring.</p>}
       </Panel>
 
-      <Panel title="فهرست فرزندان" hint="نام، مادر، پدر مادر، دفتر نژاد و سطح ورزشی هر فرزند. کنار نریان‌هایی که خودشان فرزند دارند دکمه‌ی ⋯ هست.">
+      <Panel title="Offspring list" hint="Name, dam, damsire, studbook and sport level of each offspring. Stallions that have offspring of their own have a ⋯ button.">
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <PillNav
-              label="جنسیت"
+              label="Sex"
               active={sexKey ?? "all"}
               items={SEX_FILTERS.map((f) => ({
                 ...f,
@@ -100,17 +100,17 @@ async function Report({ h, sp }: { h: HorseDetail; sp: SearchParams }) {
               }))}
             />
             <PillNav
-              label="ترتیب"
+              label="Order"
               active={sort}
               items={(Object.keys(OFFSPRING_SORTS) as OffspringSort[]).map((k) => ({ key: k, label: OFFSPRING_SORTS[k].label, href: href(path, sp, "sort", k === "sport" ? null : k) }))}
             />
           </div>
           <TableToolbar>
-            {shown === 0 ? "فرزندی با این جنسیت ثبت نشده است" : (
+            {shown === 0 ? "No offspring of this sex recorded" : (
               <>
-                <span><b>{num(shown)}</b> فرزند</span>
+                <span><b>{num(shown)}</b> offspring</span>
                 <span aria-hidden className="text-charcoal/30">|</span>
-                <span>نمایش <b>{yr(from)}</b> تا <b>{yr(from + o.rows.length - 1)}</b></span>
+                <span>Showing <b>{yr(from)}</b> to <b>{yr(from + o.rows.length - 1)}</b></span>
               </>
             )}
           </TableToolbar>
@@ -118,7 +118,7 @@ async function Report({ h, sp }: { h: HorseDetail; sp: SearchParams }) {
             <HorseTable
               rows={o.rows}
               parent={h.sex === 2 ? "sire" : "dam"}
-              expand={(r) => ((r.sex === 0 || r.sex === 1) && r.kids ? { label: `صفحه‌ی ${num(r.kids)} فرزند ${r.name}`, href: `/admin/horses/${r.id}/offspring` } : null)}
+              expand={(r) => ((r.sex === 0 || r.sex === 1) && r.kids ? { label: `Open offspring page of ${r.name} (${num(r.kids)})`, href: `/admin/horses/${r.id}/offspring` } : null)}
             />
           )}
           <TablePager page={page} totalPages={totalPages} path={path} sp={sp} />
@@ -137,14 +137,14 @@ async function View({ params, searchParams }: { params: Promise<{ id: string }>;
     <div className="space-y-6">
       <div>
         <Link href={`/admin/horses/${h.id}`} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-forest hover:underline">
-          <ArrowRight aria-hidden className="size-4" /> <bdi>{h.name}</bdi>
+          <ArrowLeft aria-hidden className="size-4" /> <bdi>{h.name}</bdi>
         </Link>
-        <h1 className="text-3xl font-extrabold text-forest">فرزندان <bdi>{h.name}</bdi></h1>
+        <h1 className="text-3xl font-extrabold text-forest">Offspring of <bdi>{h.name}</bdi></h1>
         <div className="mt-3"><SexLine sex={h.sex} year={h.year} kids={h.sex === 1 ? await countOffspring(h.id) : 0} /></div>
         <div className="mt-3 flex flex-wrap gap-2">
           {h.studbook_shortname && <Badge tone="gold"><bdi>{h.studbook_shortname}</bdi></Badge>}
-          {h.father && <Badge>پدر: <bdi>{h.father}</bdi></Badge>}
-          {h.father_of_mother && <Badge>پدر مادر: <bdi>{h.father_of_mother}</bdi></Badge>}
+          {h.father && <Badge>Sire: <bdi>{h.father}</bdi></Badge>}
+          {h.father_of_mother && <Badge>Damsire: <bdi>{h.father_of_mother}</bdi></Badge>}
         </div>
       </div>
       <Suspense fallback={<Skeleton className="h-96" />}>

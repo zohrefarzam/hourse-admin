@@ -53,7 +53,7 @@ export async function getOverview() {
     bothParents: n(t.both_parents),
     anyParent: n(t.any_parent),
     lastSeen: t.last_seen ? new Date(t.last_seen).toISOString() : null,
-    decades: decades.map((r) => ({ label: `${yr(n(r.decade))} تا ${yr(n(r.decade) + 9)}`, tick: yr(n(r.decade)), value: n(r.c) })),
+    decades: decades.map((r) => ({ label: `${yr(n(r.decade))} to ${yr(n(r.decade) + 9)}`, tick: yr(n(r.decade)), value: n(r.c) })),
     studbooks: studbooks.map((r) => ({ label: r.name, value: n(r.c) })),
     sires: sires.map((r) => ({ label: r.name, value: n(r.c) })),
     crawl: {

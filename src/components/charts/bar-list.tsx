@@ -3,7 +3,7 @@ import { fmt, num } from "@/lib/format";
 export type Datum = { label: string; value: number; tick?: string };
 
 /** Horizontal ranked bars: value labelled directly, no legend needed for one series. */
-export function BarList({ data, unit = "اسب" }: { data: Datum[]; unit?: string }) {
+export function BarList({ data, unit = "horses" }: { data: Datum[]; unit?: string }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <ol className="space-y-2.5">

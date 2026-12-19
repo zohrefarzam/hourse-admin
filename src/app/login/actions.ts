@@ -11,10 +11,10 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const password = String(formData.get("password") ?? "");
 
   if (!process.env.ADMIN_USERNAME || !process.env.ADMIN_PASSWORD) {
-    return { error: "ورود روی این سرور پیکربندی نشده است (ADMIN_USERNAME و ADMIN_PASSWORD تنظیم نشده‌اند).", username };
+    return { error: "Sign-in is not configured on this server (ADMIN_USERNAME and ADMIN_PASSWORD are not set).", username };
   }
   if (!credentialsMatch(username, password)) {
-    return { error: "نام کاربری یا رمز عبور درست نیست.", username };
+    return { error: "Incorrect username or password.", username };
   }
 
   (await cookies()).set(SESSION_COOKIE, await createToken(), {

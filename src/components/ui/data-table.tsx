@@ -25,7 +25,7 @@ export function TableToolbar({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Latin identifiers (IDs, UELN, FEI…) stay left-to-right inside RTL text. */
+/** Latin identifiers (IDs, UELN, FEI…) stay left-to-right. */
 export function Ltr({ children }: { children: React.ReactNode }) {
   return <span dir="ltr" className="tnum inline-block">{children}</span>;
 }

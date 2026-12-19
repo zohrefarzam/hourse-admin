@@ -11,7 +11,15 @@ import { ExpandableRow, ExpandToggle } from "@/components/horses/expandable-row"
 const none = <span className="text-charcoal/35">—</span>;
 
 const predicateText = (x: unknown) =>
-  Array.isArray(x) ? x.map((p) => (p && typeof p === "object" && "name" in p ? String(p.name) : String(p))).join("، ") : "";
+  Array.isArray(x) ? x.map((p) => (p && typeof p === "object" && "name" in p ? String(p.name) : String(p))).join(", ") : "";
+
+/** HorseTelex's red R: the horse has competition results; opens its results page. */
+export function ResultsMark({ id }: { id: string }) {
+  return (
+    <Link href={`/admin/horses/${id}/results`} aria-label="Competition results" title="Competition results"
+      className="press inline-grid size-5 shrink-0 place-items-center rounded-full bg-destructive text-[11px] font-bold leading-none text-white hover:bg-destructive/85">R</Link>
+  );
+}
 
 function HorseLink({ id, name }: { id: string | null; name: string | null }) {
   if (!name) return none;
@@ -52,9 +60,9 @@ export function HorseTable({ rows, parent = "sire", highlight, relation, expand 
     <TableWrap>
       <thead>
         <tr>
-          <Th>نام</Th><Th right>سال تولد</Th>
-          {parent === "dam" ? <><Th>مادر</Th><Th>پدر مادر</Th></> : <Th>پدر</Th>}
-          <Th>جنسیت</Th><Th>دفتر نژاد</Th><Th>سطح ورزشی</Th><Th>تأییدشده</Th><Th>عنوان‌ها</Th><Th>نتایج</Th>
+          <Th>Name</Th><Th right>Birth year</Th>
+          {parent === "dam" ? <><Th>Dam</Th><Th>Damsire</Th></> : <Th>Sire</Th>}
+          <Th>Sex</Th><Th>Studbook</Th><Th>Sport level</Th><Th>Approved</Th><Th>Titles</Th><Th>Results</Th>
         </tr>
       </thead>
       <tbody>
@@ -71,7 +79,7 @@ export function HorseTable({ rows, parent = "sire", highlight, relation, expand 
                   {ex && ("href" in ex ? <ExpandLink {...ex} /> : <ExpandToggle label={ex.label} />)}
                   {highlight?.id === h.id && <Badge tone="gold">{highlight.label}</Badge>}
                   {rel && <Badge>{rel}</Badge>}
-                  {h.is_deceased && <Badge>فوت‌شده</Badge>}
+                  {h.is_deceased && <Badge>Deceased</Badge>}
                 </span>
               </Td>
               <Td right>{h.year ? yr(h.year) : "—"}</Td>
@@ -86,9 +94,9 @@ export function HorseTable({ rows, parent = "sire", highlight, relation, expand 
               <Td><SexBadge sex={h.sex} /></Td>
               <Td>{h.sb ? <bdi>{h.sb}</bdi> : none}</Td>
               <Td className="tnum whitespace-nowrap">{sport ?? none}</Td>
-              <Td>{h.approved ? <Check aria-label="تأییدشده" className="size-4 text-forest" /> : null}</Td>
+              <Td>{h.approved ? <Check aria-label="Approved" className="size-4 text-forest" /> : null}</Td>
               <Td>{predicates ? <span title={predicates} className="block max-w-40 truncate"><bdi>{predicates}</bdi></span> : null}</Td>
-              <Td>{h.has_results && <Badge tone="forest">در مسابقات</Badge>}</Td>
+              <Td>{h.has_results && <ResultsMark id={h.id} />}</Td>
             </tr>
           );
           return ex && "detail" in ex ? (

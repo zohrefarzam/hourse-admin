@@ -8,7 +8,7 @@ export function SplitBar({ data }: { data: Datum[] }) {
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   return (
     <div>
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={data.map((d) => `${d.label} ${pct(d.value, total)}`).join("، ")}>
+      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={data.map((d) => `${d.label} ${pct(d.value, total)}`).join(", ")}>
         {data.map((d, i) => (
           <span key={d.label} className={`grow-x ${FILLS[i % FILLS.length]}`} style={{ width: `${(d.value / total) * 100}%` }} title={`${d.label}: ${num(d.value)}`} />
         ))}

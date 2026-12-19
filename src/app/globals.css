@@ -73,14 +73,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --font-sans: var(--font-yekan);
-  --font-serif: var(--font-yekan);
+  --font-sans: system-ui, sans-serif;
+  --font-serif: Georgia, serif;
 }
 
 body {
   background: var(--ivory);
   color: var(--charcoal);
-  font-family: var(--font-yekan), system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -106,10 +106,10 @@ body {
 .stagger > *:nth-child(3) { animation-delay: 100ms; }
 .stagger > *:nth-child(4) { animation-delay: 150ms; }
 
-/* Chart marks grow from their baseline (right edge in RTL). */
+/* Chart marks grow from their baseline (left edge). */
 @keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-.grow-x { transform-origin: right; animation: grow-x var(--dur-chart) var(--ease-out) both; }
+.grow-x { transform-origin: left; animation: grow-x var(--dur-chart) var(--ease-out) both; }
 .grow-y { transform-origin: bottom; animation: grow-y var(--dur-chart) var(--ease-out) both; }
 
 /* Loading shimmer. */

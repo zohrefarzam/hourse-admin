@@ -6,11 +6,11 @@ export type SexKey = "stallion" | "mare" | "gelding" | "embryo" | "unknown";
 export const SEX_SQL = "(case when sex between 48 and 50 then sex - 48 else sex end)";
 
 const INFO: Record<SexKey, { label: string; hint: string }> = {
-  stallion: { label: "نریان", hint: "اسب نر اخته‌نشده که می‌تواند تولید نسل کند" },
-  mare: { label: "مادیان", hint: "اسب ماده" },
-  gelding: { label: "اخته", hint: "اسب نر اخته‌شده؛ نمی‌تواند تولید نسل کند" },
-  embryo: { label: "جنین", hint: "هنوز متولد نشده و جنسیتش ثبت نشده است" },
-  unknown: { label: "نامشخص", hint: "جنسیت ثبت نشده است" },
+  stallion: { label: "Stallion", hint: "Intact male horse that can breed" },
+  mare: { label: "Mare", hint: "Female horse" },
+  gelding: { label: "Gelding", hint: "Castrated male horse; cannot breed" },
+  embryo: { label: "Embryo", hint: "Not yet born, sex not recorded" },
+  unknown: { label: "Unknown", hint: "Sex not recorded" },
 };
 
 export function sexKey(code: number | null): SexKey {
@@ -21,9 +21,9 @@ export function sexKey(code: number | null): SexKey {
 
 export const sexInfo = (code: number | null) => ({ key: sexKey(code), ...INFO[sexKey(code)] });
 
-/** «۱۴ ساله» this year, «کره‌ی امسال» for a foal born this year, null when the year is unknown or still ahead. */
+/** "14 years old", "Foal of this year" for a foal born this year, null when the year is unknown or still ahead. */
 export function ageLabel(year: number | null, now = new Date().getFullYear()) {
   if (!year || year < 1900) return null;
   const age = now - year;
-  return age > 0 ? `${yr(age)} ساله` : age === 0 ? "کره‌ی امسال" : null;
+  return age > 0 ? `${yr(age)} years old` : age === 0 ? "Foal of this year" : null;
 }

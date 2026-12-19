@@ -14,7 +14,7 @@ export function EmptyState({ title, description }: { title: string; description?
   );
 }
 
-export function ErrorState({ title = "بارگذاری انجام نشد", description }: { title?: string; description?: string }) {
+export function ErrorState({ title = "Could not load", description }: { title?: string; description?: string }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 rounded-2xl border border-red-200 bg-red-50/60 px-6 py-14 text-center">
       <AlertTriangle className="size-6 text-red-700" />
